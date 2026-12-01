@@ -42,7 +42,8 @@ interface PortalStudentResult {
   registrationNumber?: string;
   name?: string;
   phone?: string;
-  parentName?: string;
+  fatherName?: string;
+  motherName?: string;
   parentPhone?: string;
   email?: string;
   address: string;
@@ -329,7 +330,8 @@ export class AdmissionNewFlatComponent implements OnInit {
       regNo: [{ value: '', disabled: true }],
       name: ['', Validators.required],
       phone: ['', [Validators.required, Validators.pattern(/^\d{10}$/)]],
-      parentName: ['', Validators.required],
+      fatherName: [''],
+      motherName: [''],
       parentPhone: ['', [Validators.required, Validators.pattern(/^\d{10}$/)]],
       email: ['', [Validators.email]],
       address: [''],
@@ -596,8 +598,9 @@ export class AdmissionNewFlatComponent implements OnInit {
 
         const d = res?.data || {};
         const phone = String(d.mobileNo || d.phone || d.mobile || '').trim();
-        const parentName = String(
-          d.fatherName || d.parentName || d.guardianName || '',
+        const motherName = String(d.motherName || '').trim();
+        const fatherName = String(
+          d.fatherName || (motherName ? '' : d.parentName || d.guardianName) || '',
         ).trim();
         const academicYear = String(
           d.academicYear || d.academic_year || '',
@@ -614,7 +617,8 @@ export class AdmissionNewFlatComponent implements OnInit {
             d.studentName ||
             `${d.firstName || ''} ${d.lastName || ''}`.trim(),
           phone,
-          parentName,
+          fatherName,
+          motherName,
           parentPhone: String(
             d.parentPhone || d.parentMobile || phone || '',
           ).trim(),
@@ -646,7 +650,8 @@ export class AdmissionNewFlatComponent implements OnInit {
             regNo: portal.regNo || regNo,
             name: portal.name || '',
             phone: portal.phone || '',
-            parentName: portal.parentName || '',
+            fatherName: portal.fatherName || '',
+            motherName: portal.motherName || '',
             parentPhone: portal.parentPhone || portal.phone || '',
             email: portal.email || '',
             address: portal.address || '',
@@ -737,8 +742,9 @@ export class AdmissionNewFlatComponent implements OnInit {
         }
         const d = res?.data || {};
         const phone = String(d.mobileNo || d.phone || d.mobile || '').trim();
-        const parentName = String(
-          d.fatherName || d.parentName || d.guardianName || '',
+        const motherName = String(d.motherName || '').trim();
+        const fatherName = String(
+          d.fatherName || (motherName ? '' : d.parentName || d.guardianName) || '',
         ).trim();
         const academicYear = String(
           d.academicYear || d.academic_year || '',
@@ -754,7 +760,8 @@ export class AdmissionNewFlatComponent implements OnInit {
             d.studentName ||
             `${d.firstName || ''} ${d.lastName || ''}`.trim(),
           phone,
-          parentName,
+          fatherName,
+          motherName,
           parentPhone: String(
             d.parentPhone || d.parentMobile || phone || '',
           ).trim(),
@@ -785,7 +792,8 @@ export class AdmissionNewFlatComponent implements OnInit {
             regNo: portal.regNo || regNo,
             name: portal.name || '',
             phone: portal.phone || '',
-            parentName: portal.parentName || '',
+            fatherName: portal.fatherName || '',
+            motherName: portal.motherName || '',
             parentPhone: portal.parentPhone || portal.phone || '',
             email: portal.email || '',
             address: portal.address || '',
@@ -923,7 +931,9 @@ export class AdmissionNewFlatComponent implements OnInit {
       student: {
         name: String(s1.name || '').trim(),
         phone: String(s1.phone || '').trim(),
-        parentName: String(s1.parentName || '').trim(),
+        parentName: String(s1.fatherName || s1.motherName || '').trim(),
+        fatherName: String(s1.fatherName || '').trim(),
+        motherName: String(s1.motherName || '').trim(),
         parentPhone: String(s1.parentPhone || '').trim(),
         email: String(s1.email || '').trim() || null,
         address: String(s1.address || '').trim() || null,
@@ -1190,7 +1200,9 @@ export class AdmissionNewFlatComponent implements OnInit {
       student: {
         name: String(s1.name || '').trim(),
         phone: String(s1.phone || '').trim(),
-        parentName: String(s1.parentName || '').trim(),
+        parentName: String(s1.fatherName || s1.motherName || '').trim(),
+        fatherName: String(s1.fatherName || '').trim(),
+        motherName: String(s1.motherName || '').trim(),
         parentPhone: String(s1.parentPhone || '').trim(),
         email: String(s1.email || '').trim() || null,
         address: String(s1.address || '').trim() || null,
@@ -1817,7 +1829,8 @@ export class AdmissionNewFlatComponent implements OnInit {
         <div class="kv-label">Registration / Reg No</div><div>${this.esc(s1.regNo || '')}</div>
         <div class="kv-label">Student Name</div><div>${this.esc(s1.name || '')}</div>
         <div class="kv-label">Student Mobile</div><div>${this.esc(s1.phone || '')}</div>
-        <div class="kv-label">Parent Name</div><div>${this.esc(s1.parentName || '')}</div>
+        <div class="kv-label">Father Name</div><div>${this.esc(s1.fatherName || '')}</div>
+        <div class="kv-label">Mother Name</div><div>${this.esc(s1.motherName || '')}</div>
         <div class="kv-label">Parent Mobile</div><div>${this.esc(s1.parentPhone || '')}</div>
         <div class="kv-label">Email</div><div>${this.esc(s1.email || '')}</div>
         <div class="kv-label">Program</div><div>${this.esc(s1.programCode || '')} - ${this.esc(s1.programName || '')}</div>

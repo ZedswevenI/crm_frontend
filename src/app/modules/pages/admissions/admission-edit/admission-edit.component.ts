@@ -146,7 +146,8 @@ export class AdmissionEditComponent implements OnInit {
       scholarshipTestId: [''],
       name: ['', Validators.required],
       phone: ['', [Validators.required, Validators.pattern(/^\d{10}$/)]],
-      parentName: ['', Validators.required],
+      fatherName: [''],
+      motherName: [''],
       parentPhone: ['', [Validators.required, Validators.pattern(/^\d{10}$/)]],
       email: ['', [Validators.email]],
       centerId: ['', Validators.required],
@@ -264,8 +265,11 @@ export class AdmissionEditComponent implements OnInit {
             scholarshipTestId: adm.scholarshipTestId || '',
             name: adm?.student?.name || '',
             phone: adm?.student?.phone || '',
-            parentName:
-              adm?.student?.parentName || adm?.student?.fatherName || '',
+            fatherName:
+              adm?.student?.fatherName ||
+              (adm?.student?.motherName ? '' : adm?.student?.parentName) ||
+              '',
+            motherName: adm?.student?.motherName || '',
             parentPhone: adm?.student?.parentPhone || adm?.student?.phone || '',
             email: adm?.student?.email || '',
             centerId: adm.centerId || '',
@@ -764,7 +768,9 @@ export class AdmissionEditComponent implements OnInit {
       student: {
         name: String(s1.name || '').trim(),
         phone: String(s1.phone || '').trim(),
-        parentName: String(s1.parentName || '').trim(),
+        parentName: String(s1.fatherName || s1.motherName || '').trim(),
+        fatherName: String(s1.fatherName || '').trim(),
+        motherName: String(s1.motherName || '').trim(),
         parentPhone: String(s1.parentPhone || s1.phone || '').trim(),
         email: String(s1.email || '').trim()
           ? String(s1.email || '')

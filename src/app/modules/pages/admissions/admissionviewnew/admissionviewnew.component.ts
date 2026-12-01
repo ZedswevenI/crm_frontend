@@ -1547,7 +1547,10 @@ export class AdmissionviewnewComponent implements OnInit {
         pincode: adm.student?.pincode || null,
         dateOfBirth: adm.student?.dateOfBirth || null,
         gender: adm.student?.gender || null,
-        fatherName: adm.student?.fatherName || null,
+        fatherName:
+          adm.student?.fatherName ||
+          (adm.student?.motherName ? null : adm.student?.parentName) ||
+          null,
         motherName: adm.student?.motherName || null,
       },
       academics: {
@@ -2274,8 +2277,10 @@ export class AdmissionviewnewComponent implements OnInit {
           <div>${this.esc(a?.student?.regNo || '')}</div>
           <div class="kv-label">Student Mobile</div>
           <div>${this.esc(a?.student?.phone || '')}</div>
-          <div class="kv-label">Parent Name</div>
-          <div>${this.esc(a?.student?.parentName || '')}</div>
+          <div class="kv-label">Father Name</div>
+          <div>${this.esc(a?.student?.fatherName || '')}</div>
+          <div class="kv-label">Mother Name</div>
+          <div>${this.esc(a?.student?.motherName || '')}</div>
           <div class="kv-label">Parent Mobile</div>
           <div>${this.esc(a?.student?.parentPhone || '')}</div>
           <div class="kv-label">Academic Year</div>
@@ -2729,7 +2734,7 @@ export class AdmissionviewnewComponent implements OnInit {
     const sex = this.esc(s.gender || '—');
     const mobile = this.esc(s.phone || '—');
     const email = this.esc(s.email || '—');
-    const father = this.esc(s.fatherName || s.parentName || '—');
+    const father = this.esc(s.fatherName || '—');
     const mother = this.esc(s.motherName || '—');
 
     const program = this.esc(ac.programName || '—');

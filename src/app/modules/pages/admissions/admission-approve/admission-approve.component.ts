@@ -26,6 +26,8 @@ interface AdmissionDetail {
     regNo?: string | null;
     phone: string;
     parentName: string;
+    fatherName?: string | null;
+    motherName?: string | null;
     parentPhone: string;
     email?: string | null;
     address?: string | null;
@@ -278,6 +280,11 @@ export class AdmissionApproveComponent implements OnInit {
         regNo: adm.registrationNumber || null,
         phone: adm.student?.phone || '',
         parentName: adm.student?.parentName || adm.student?.fatherName || '',
+        fatherName:
+          adm.student?.fatherName ||
+          (adm.student?.motherName ? null : adm.student?.parentName) ||
+          null,
+        motherName: adm.student?.motherName || null,
         parentPhone: adm.student?.parentPhone || '',
         email: adm.student?.email || null,
         address: adm.student?.address || null,

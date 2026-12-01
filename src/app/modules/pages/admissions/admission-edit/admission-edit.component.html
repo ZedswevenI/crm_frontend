@@ -123,14 +123,13 @@
                         </div>
 
                         <div class="col-md-3">
-                            <label class="form-label small text-muted">Parent Name</label>
-                            <input class="form-control" formControlName="parentName" />
-                            <div class="invalid-feedback d-block" *ngIf="
-                  step1Form.get('parentName')?.touched &&
-                  step1Form.get('parentName')?.invalid
-                ">
-                                Required
-                            </div>
+                            <label class="form-label small text-muted">Father Name</label>
+                            <input class="form-control" formControlName="fatherName" />
+                        </div>
+                        
+                        <div class="col-md-3">
+                            <label class="form-label small text-muted">Mother Name</label>
+                            <input class="form-control" formControlName="motherName" />
                         </div>
 
                         <div class="col-md-3">

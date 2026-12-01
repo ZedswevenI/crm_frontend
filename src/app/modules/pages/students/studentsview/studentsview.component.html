@@ -107,8 +107,13 @@
                     </div>
 
                     <div class="mb-3">
-                        <div class="text-muted small">Parent Name</div>
-                        <div class="fw-medium">{{ student.basic?.parentName }}</div>
+                        <div class="text-muted small">Father Name</div>
+                        <div class="fw-medium">{{ student.basic?.fatherName || '—' }}</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="text-muted small">Mother Name</div>
+                        <div class="fw-medium">{{ student.basic?.motherName || '—' }}</div>
                     </div>
 
                     <div class="mb-3">
@@ -835,8 +840,12 @@
                         <input type="date" class="form-control form-control-sm" formControlName="dob" />
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-medium">Parent Name</label>
-                        <input class="form-control form-control-sm" formControlName="parentName" />
+                        <label class="form-label small fw-medium">Father Name</label>
+                        <input class="form-control form-control-sm" formControlName="fatherName" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-medium">Mother Name</label>
+                        <input class="form-control form-control-sm" formControlName="motherName" />
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-medium">Parent Phone</label>

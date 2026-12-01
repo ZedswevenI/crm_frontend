@@ -125,8 +125,12 @@
                                     <div class="fw-medium">{{ admission.student.phone }}</div>
                                 </div>
                                 <div class="col-6">
-                                    <div class="text-muted">Parent</div>
-                                    <div class="fw-medium">{{ admission.student.parentName }}</div>
+                                    <div class="text-muted">Father Name</div>
+                                    <div class="fw-medium">{{ admission.student.fatherName || '—' }}</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-muted">Mother Name</div>
+                                    <div class="fw-medium">{{ admission.student.motherName || '—' }}</div>
                                 </div>
                                 <div class="col-6">
                                     <div class="text-muted">Parent Mobile</div>
