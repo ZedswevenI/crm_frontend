@@ -5,6 +5,8 @@ export interface ExportFieldOption {
   label: string;
   /** Always exported, can't be unchecked (e.g. a field the backend always returns). */
   locked?: boolean;
+  /** Value is a date — the Excel export writes it as dd-MM-yyyy. */
+  date?: boolean;
 }
 
 export interface ExportFieldGroup {

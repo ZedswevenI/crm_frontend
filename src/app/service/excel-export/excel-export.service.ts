@@ -4,6 +4,8 @@ import * as XLSX from 'xlsx';
 export interface ExportColumn {
   key: string;
   label: string;
+  /** Value is a date (epoch ms or ISO string) — written as dd-MM-yyyy instead of the raw value. */
+  date?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -13,6 +15,14 @@ export class ExcelExportService {
     return path
       .split('.')
       .reduce((acc, part) => (acc === null || acc === undefined ? undefined : acc[part]), obj);
+  }
+
+  private formatDate(value: any): any {
+    if (value === null || value === undefined || value === '') return '-';
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return value;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}`;
   }
 
   private formatValue(value: any): any {
@@ -31,7 +41,8 @@ export class ExcelExportService {
     const excelRows = (rows || []).map((row) => {
       const out: Record<string, any> = {};
       columns.forEach((col) => {
-        out[col.label] = this.formatValue(this.getByPath(row, col.key));
+        const value = this.getByPath(row, col.key);
+        out[col.label] = col.date ? this.formatDate(value) : this.formatValue(value);
       });
       return out;
     });

@@ -14,8 +14,8 @@ export const STUDENT_EXPORT_FIELD_GROUPS: ExportFieldGroup[] = [
       { key: 'status', label: 'Status' },
       { key: 'isTabletBlocked', label: 'Tablet Blocked' },
       { key: 'batchRemovalRemarks', label: 'Batch Removal Remarks' },
-      { key: 'createdAt', label: 'Created At' },
-      { key: 'updatedAt', label: 'Updated At' },
+      { key: 'createdAt', label: 'Created At', date: true },
+      { key: 'updatedAt', label: 'Updated At', date: true },
     ],
   },
   {

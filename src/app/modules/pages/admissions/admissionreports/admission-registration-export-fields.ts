@@ -16,7 +16,7 @@ export const REGISTRATION_EXPORT_FIELD_GROUPS: ExportFieldGroup[] = [
   {
     title: 'Test',
     fields: [
-      { key: 'testDate', label: 'Test Date' },
+      { key: 'testDate', label: 'Test Date', date: true },
       { key: 'testCity', label: 'Test City' },
       { key: 'testCentre', label: 'Test Centre' },
       { key: 'testName', label: 'Test Name' },

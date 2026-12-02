@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Chart, registerables } from 'chart.js';
 import { BredcrumpService } from '../../../../service/bredcrump/bredcrump.service';
 import { CommonapiService } from '../../../../service/commonapi/commonapi.service';
@@ -17,7 +17,7 @@ const SNJ_COLUMNS: ExportColumn[] = [
   { key: 'email', label: 'Email' },
   { key: 'mobileNo', label: 'Mobile No' },
   { key: 'city', label: 'City' },
-  { key: 'testDate', label: 'Test Date' },
+  { key: 'testDate', label: 'Test Date', date: true },
   { key: 'testCity', label: 'Test City' },
   { key: 'programOffered1', label: 'Program Offered 1' },
   { key: 'programOffered2', label: 'Program Offered 2' },
@@ -35,6 +35,7 @@ const SNJ_COLUMNS: ExportColumn[] = [
 })
 export class AdmissionreportsComponent implements OnInit, AfterViewInit, OnDestroy {
   reportType: ReportType = 'registration';
+  @ViewChild('paneAnchor', { static: true }) paneAnchor!: ElementRef<HTMLElement>;
   entiId = localStorage.getItem('tenantId');
 
   // ---------------- Registration ----------------
@@ -61,14 +62,31 @@ export class AdmissionreportsComponent implements OnInit, AfterViewInit, OnDestr
   registrationExporting = false;
 
   // ---------------- Enrollment ----------------
+  // Static list: 2025 up to next year. "Next year" rolls over on 15 March
+  // (e.g. 2025–2027 until 14 Mar 2027, then 2025–2028).
+  courseStartYearOptions: number[] = (() => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const last = now >= new Date(y, 2, 15) ? y + 1 : y;
+    const years: number[] = [];
+    for (let i = 2025; i <= last; i++) years.push(i);
+    return years;
+  })();
   enrollmentFilter = {
-    courseStartYear: new Date().getFullYear(),
+    courseStartYear: null as number | null,
     programId: '',
     centerId: '',
     batchId: '',
     academicYear: '',
     includeInactive: false,
   };
+  enrollmentFilterOptions = {
+    programs: [] as { programId: string; programName: string; programCode: string | null }[],
+    centers: [] as { centerId: string; centerName: string; centerCode: string | null }[],
+    batches: [] as { batchId: string; batchCode: string; batchName: string; programId: string; centerId: string }[],
+    academicYears: [] as string[],
+  };
+  private enrollmentFilterOptionsLoaded = false;
   enrollmentFieldGroups = ENROLLMENT_EXPORT_FIELD_GROUPS;
   showEnrollmentPicker = false;
   enrollmentExporting = false;
@@ -94,20 +112,24 @@ export class AdmissionreportsComponent implements OnInit, AfterViewInit, OnDestr
   };
   analysisLoading = false;
   analysisData: {
-    funnel: { registered: number; selected: number; confirmed: number; enrolled: number };
-    scoreBands: { _id: string; count: number; selected: number }[];
-    geography: { _id: string; registered: number; selected: number; confirmed: number; enrolled: number }[];
-    programWise: { program: string; center: string; registered: number; selected: number; confirmed: number; enrolled: number }[];
+    funnel: { registered: number; appeared: number; selected: number; confirmed: number; enrolled: number };
+    resultCategories: { _id: string | null; count: number; selected: number }[];
+    monthly: { _id: string | null; registered: number; appeared: number; selected: number }[];
+    classWise: { _id: string | null; registered: number; appeared: number; selected: number }[];
+    waivers: { _id: number; count: number }[];
+    geography: { _id: string; registered: number; appeared: number; selected: number; confirmed: number; enrolled: number }[];
+    programWise: { program: string | null; registered: number; appeared: number; selected: number; confirmed: number; enrolled: number }[];
   } | null = null;
+  analysisHighlights: { icon: string; title: string; text: string }[] = [];
 
-  private scoreBandChart?: Chart;
-  private funnelChart?: Chart;
+  private analysisCharts: Chart[] = [];
 
   constructor(
     private breadcrumb: BredcrumpService,
     private api: CommonapiService,
     private alert: AlertService,
     private excelExport: ExcelExportService,
+    private cdr: ChangeDetectorRef,
   ) {
     this.breadcrumb.set([{ label: 'Admissions & Fees' }, { label: 'Admission' }, { label: 'Reports' }]);
   }
@@ -116,15 +138,30 @@ export class AdmissionreportsComponent implements OnInit, AfterViewInit, OnDestr
     this.loadRegistrationFilterOptions();
   }
 
-  ngAfterViewInit(): void {}
+  ngAfterViewInit(): void {
+    this.updatePaneHeight();
+  }
+
+  // Sizes the filter + result panes to the space left in the window, so only the
+  // result pane scrolls and the filters, tabs and page header stay in place.
+  @HostListener('window:resize')
+  updatePaneHeight(): void {
+    const anchor = this.paneAnchor?.nativeElement;
+    if (!anchor) return;
+    const top = anchor.getBoundingClientRect().top + window.scrollY;
+    const footer = (document.querySelector('app-footer') as HTMLElement | null)?.offsetHeight || 0;
+    // 56px = card padding + card margin + page padding below the panes.
+    const height = Math.max(360, window.innerHeight - top - footer - 56);
+    (anchor.parentElement as HTMLElement).style.setProperty('--report-pane-height', `${height}px`);
+  }
 
   ngOnDestroy(): void {
-    this.scoreBandChart?.destroy();
-    this.funnelChart?.destroy();
+    this.destroyAnalysisCharts();
   }
 
   setReport(type: ReportType): void {
     this.reportType = type;
+    if (type === 'enrollment' && !this.enrollmentFilterOptionsLoaded) this.loadEnrollmentFilterOptions();
   }
 
   private toEpochMs(dateStr: string): number | undefined {
@@ -221,6 +258,43 @@ export class AdmissionreportsComponent implements OnInit, AfterViewInit, OnDestr
 
   // ===================== Enrollment =====================
 
+  private loadEnrollmentFilterOptions(): void {
+    this.enrollmentFilterOptionsLoaded = true;
+    this.api
+      .fetchData({ entiId: this.entiId }, 'reports/admission', 'enrollment/filters')
+      .subscribe({
+        next: (res: any) => {
+          const d = res?.data;
+          if (!res?.status || !d) return;
+          const list = (v: any): any[] => (Array.isArray(v) ? v : []);
+          this.enrollmentFilterOptions = {
+            programs: list(d.programs),
+            centers: list(d.centers),
+            batches: list(d.batches),
+            academicYears: list(d.academicYears),
+          };
+        },
+        error: (err) => {
+          this.enrollmentFilterOptionsLoaded = false;
+          this.alert.error(err?.error?.message || 'Failed to load filter options');
+        },
+      });
+  }
+
+  // Batches narrowed to the chosen program / center.
+  get enrollmentBatchOptions() {
+    const f = this.enrollmentFilter;
+    return this.enrollmentFilterOptions.batches.filter(
+      (b) => (!f.programId || b.programId === f.programId) && (!f.centerId || b.centerId === f.centerId),
+    );
+  }
+
+  // Clears the batch if it no longer belongs to the chosen program / center.
+  onEnrollmentProgramOrCenterChange(): void {
+    const f = this.enrollmentFilter;
+    if (f.batchId && !this.enrollmentBatchOptions.some((b) => b.batchId === f.batchId)) f.batchId = '';
+  }
+
   openEnrollmentPicker(): void {
     if (!this.enrollmentFilter.courseStartYear) {
       this.alert.error('Course Start Year is required');
@@ -235,7 +309,7 @@ export class AdmissionreportsComponent implements OnInit, AfterViewInit, OnDestr
 
   resetEnrollmentFilter(): void {
     this.enrollmentFilter = {
-      courseStartYear: new Date().getFullYear(),
+      courseStartYear: null,
       programId: '',
       centerId: '',
       batchId: '',
@@ -341,8 +415,8 @@ export class AdmissionreportsComponent implements OnInit, AfterViewInit, OnDestr
   resetAnalysisFilter(): void {
     this.analysisFilter = { testDateFrom: '', testDateTo: '', programCode: '', testCity: '', centerCode: '' };
     this.analysisData = null;
-    this.scoreBandChart?.destroy();
-    this.funnelChart?.destroy();
+    this.analysisHighlights = [];
+    this.destroyAnalysisCharts();
   }
 
   runAnalysisReport(): void {
@@ -365,7 +439,11 @@ export class AdmissionreportsComponent implements OnInit, AfterViewInit, OnDestr
           return;
         }
         this.analysisData = res?.data || null;
-        setTimeout(() => this.renderAnalysisCharts(), 0);
+        this.analysisHighlights = this.buildAnalysisHighlights();
+        // Put the chart canvases in the DOM now — with event coalescing on (main.ts) the next
+        // automatic change detection can run after a setTimeout, leaving the charts blank.
+        this.cdr.detectChanges();
+        this.renderAnalysisCharts();
       },
       error: (err: any) => {
         this.analysisLoading = false;
@@ -379,48 +457,158 @@ export class AdmissionreportsComponent implements OnInit, AfterViewInit, OnDestr
     return `${Math.round((to / from) * 100)}%`;
   }
 
+  /** Whole-number percentage of `part` in `total` (0 when there is no total). */
+  pct(part: number, total: number): number {
+    return total ? Math.round((part / total) * 100) : 0;
+  }
+
+  private destroyAnalysisCharts(): void {
+    this.analysisCharts.forEach((c) => c.destroy());
+    this.analysisCharts = [];
+  }
+
+  private monthLabel(key: string | null): string {
+    if (!key) return 'No date';
+    const [y, m] = key.split('-').map(Number);
+    return new Date(y, m - 1, 1).toLocaleString('en-IN', { month: 'short', year: 'numeric' });
+  }
+
+  private sortedClasses() {
+    const num = (v: string | null) => parseInt(v || '', 10) || 99;
+    return [...(this.analysisData?.classWise || [])].sort((a, b) => num(a._id) - num(b._id));
+  }
+
+  // Plain-language takeaways shown above the charts.
+  private buildAnalysisHighlights(): { icon: string; title: string; text: string }[] {
+    const a = this.analysisData;
+    if (!a || !a.funnel.registered) return [];
+    const out: { icon: string; title: string; text: string }[] = [];
+    const f = a.funnel;
+
+    out.push({
+      icon: 'fa-user-check',
+      title: `${this.pct(f.appeared, f.registered)}% have a result`,
+      text: `${f.registered - f.appeared} of ${f.registered} registered students have no result yet.`,
+    });
+
+    const bestClass = this.sortedClasses()
+      .filter((c) => c.appeared >= 10)
+      .sort((x, y) => y.selected / y.appeared - x.selected / x.appeared)[0];
+    if (bestClass) {
+      out.push({
+        icon: 'fa-trophy',
+        title: `Class ${bestClass._id || '—'} selects best`,
+        text: `${this.pct(bestClass.selected, bestClass.appeared)}% of its students with a result were selected.`,
+      });
+    }
+
+    const topCity = a.geography[0];
+    if (topCity) {
+      out.push({
+        icon: 'fa-location-dot',
+        title: `${topCity._id || 'Unknown'} leads`,
+        text: `${this.pct(topCity.registered, f.registered)}% of all registrations (${topCity.registered}).`,
+      });
+    }
+
+    const topWaiver = [...a.waivers].sort((x, y) => y.count - x.count)[0];
+    if (topWaiver) {
+      out.push({
+        icon: 'fa-percent',
+        title: `${topWaiver._id}% waiver is most common`,
+        text: `Offered to ${topWaiver.count} students.`,
+      });
+    }
+    return out;
+  }
+
   private renderAnalysisCharts(): void {
-    this.scoreBandChart?.destroy();
-    this.funnelChart?.destroy();
-    if (!this.analysisData) return;
+    this.destroyAnalysisCharts();
+    const a = this.analysisData;
+    if (!a) return;
 
-    const bands = this.analysisData.scoreBands || [];
-    const canvas1 = document.getElementById('reportScoreBandChart');
-    if (canvas1) {
-      this.scoreBandChart = new Chart('reportScoreBandChart', {
-        type: 'bar',
-        data: {
-          labels: bands.map((b) => b._id),
-          datasets: [
-            { label: 'Registered', data: bands.map((b) => b.count), backgroundColor: '#1B6FB0' },
-            { label: 'Selected', data: bands.map((b) => b.selected), backgroundColor: '#F26522' },
-          ],
-        },
-        options: { responsive: true, plugins: { legend: { position: 'bottom' } } },
-      });
-    }
+    // Colour follows the measure on every chart: blue = registered, teal = with result, orange = selected.
+    const REGISTERED = '#1B6FB0';
+    const APPEARED = '#00A888';
+    const SELECTED = '#F26522';
+    const GRID = '#eef0f3';
 
-    const funnel = this.analysisData.funnel;
-    const canvas2 = document.getElementById('reportFunnelChart');
-    if (canvas2 && funnel) {
-      this.funnelChart = new Chart('reportFunnelChart', {
-        type: 'bar',
-        data: {
-          labels: ['Registered', 'Selected', 'Confirmed', 'Enrolled'],
-          datasets: [
-            {
-              label: 'Candidates',
-              data: [funnel.registered, funnel.selected, funnel.confirmed, funnel.enrolled],
-              backgroundColor: ['#1B6FB0', '#F26522', '#2FA84F', '#6c757d'],
+    const bar = (
+      id: string,
+      labels: string[],
+      datasets: { label: string; data: number[]; backgroundColor: string }[],
+      horizontal = false,
+    ) => {
+      if (!document.getElementById(id)) return;
+      this.analysisCharts.push(
+        new Chart(id, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: datasets.map((d) => ({ ...d, borderRadius: 4, maxBarThickness: 26 })),
+          },
+          options: {
+            indexAxis: horizontal ? 'y' : 'x',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: datasets.length > 1,
+                position: 'bottom',
+                labels: { boxWidth: 10, boxHeight: 10 },
+              },
             },
-          ],
-        },
-        options: {
-          indexAxis: 'y',
-          responsive: true,
-          plugins: { legend: { display: false } },
-        },
-      });
-    }
+            scales: {
+              x: { beginAtZero: true, grid: { display: horizontal, color: GRID }, border: { display: false } },
+              y: { beginAtZero: true, grid: { display: !horizontal, color: GRID }, border: { display: false } },
+            },
+          },
+        }),
+      );
+    };
+
+    const f = a.funnel;
+    bar(
+      'reportFunnelChart',
+      ['Registered', 'With result', 'Selected', 'Confirmed', 'Enrolled'],
+      [{ label: 'Students', data: [f.registered, f.appeared, f.selected, f.confirmed, f.enrolled], backgroundColor: REGISTERED }],
+      true,
+    );
+
+    bar(
+      'reportCategoryChart',
+      a.resultCategories.map((c) => c._id || 'No result yet'),
+      [{ label: 'Students', data: a.resultCategories.map((c) => c.count), backgroundColor: REGISTERED }],
+    );
+
+    bar('reportMonthlyChart', a.monthly.map((m) => this.monthLabel(m._id)), [
+      { label: 'Registered', data: a.monthly.map((m) => m.registered), backgroundColor: REGISTERED },
+      { label: 'With result', data: a.monthly.map((m) => m.appeared), backgroundColor: APPEARED },
+      { label: 'Selected', data: a.monthly.map((m) => m.selected), backgroundColor: SELECTED },
+    ]);
+
+    const classes = this.sortedClasses();
+    bar('reportClassChart', classes.map((c) => c._id || 'Unknown'), [
+      { label: 'Registered', data: classes.map((c) => c.registered), backgroundColor: REGISTERED },
+      { label: 'With result', data: classes.map((c) => c.appeared), backgroundColor: APPEARED },
+      { label: 'Selected', data: classes.map((c) => c.selected), backgroundColor: SELECTED },
+    ]);
+
+    const cities = a.geography.slice(0, 8);
+    bar(
+      'reportCityChart',
+      cities.map((c) => c._id || 'Unknown'),
+      [
+        { label: 'Registered', data: cities.map((c) => c.registered), backgroundColor: REGISTERED },
+        { label: 'Selected', data: cities.map((c) => c.selected), backgroundColor: SELECTED },
+      ],
+      true,
+    );
+
+    bar(
+      'reportWaiverChart',
+      a.waivers.map((w) => `${w._id}%`),
+      [{ label: 'Students', data: a.waivers.map((w) => w.count), backgroundColor: SELECTED }],
+    );
   }
 }

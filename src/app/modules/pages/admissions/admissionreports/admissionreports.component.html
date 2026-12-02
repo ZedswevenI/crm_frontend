@@ -34,6 +34,8 @@
                 </div>
             </div>
 
+            <div #paneAnchor class="pane-anchor"></div>
+
             <!-- ===================== REGISTRATION ===================== -->
             <ng-container *ngIf="reportType==='registration'">
                 <div class="row g-3">
@@ -153,32 +155,49 @@
                             <div class="row g-2">
                                 <div class="col-12">
                                     <label class="form-label small text-muted">Course Start Year *</label>
-                                    <input type="number" class="form-control form-control-sm"
-                                        [(ngModel)]="enrollmentFilter.courseStartYear" />
+                                    <select class="form-select form-select-sm"
+                                        [(ngModel)]="enrollmentFilter.courseStartYear">
+                                        <option [ngValue]="null">Select</option>
+                                        <option *ngFor="let o of courseStartYearOptions" [ngValue]="o">{{ o }}</option>
+                                    </select>
                                 </div>
 
                                 <div class="col-12">
                                     <label class="form-label small text-muted">Academic Year</label>
-                                    <input class="form-control form-control-sm"
-                                        [(ngModel)]="enrollmentFilter.academicYear" />
+                                    <select class="form-select form-select-sm"
+                                        [(ngModel)]="enrollmentFilter.academicYear">
+                                        <option value="">All</option>
+                                        <option *ngFor="let o of enrollmentFilterOptions.academicYears" [value]="o">{{ o }}</option>
+                                    </select>
                                 </div>
 
                                 <div class="col-12">
-                                    <label class="form-label small text-muted">Program ID</label>
-                                    <input class="form-control form-control-sm"
-                                        [(ngModel)]="enrollmentFilter.programId" />
+                                    <label class="form-label small text-muted">Program</label>
+                                    <select class="form-select form-select-sm"
+                                        [(ngModel)]="enrollmentFilter.programId"
+                                        (ngModelChange)="onEnrollmentProgramOrCenterChange()">
+                                        <option value="">All</option>
+                                        <option *ngFor="let o of enrollmentFilterOptions.programs" [value]="o.programId">{{ o.programName }}</option>
+                                    </select>
                                 </div>
 
                                 <div class="col-12">
-                                    <label class="form-label small text-muted">Center ID</label>
-                                    <input class="form-control form-control-sm"
-                                        [(ngModel)]="enrollmentFilter.centerId" />
+                                    <label class="form-label small text-muted">Center</label>
+                                    <select class="form-select form-select-sm"
+                                        [(ngModel)]="enrollmentFilter.centerId"
+                                        (ngModelChange)="onEnrollmentProgramOrCenterChange()">
+                                        <option value="">All</option>
+                                        <option *ngFor="let o of enrollmentFilterOptions.centers" [value]="o.centerId">{{ o.centerName }}</option>
+                                    </select>
                                 </div>
 
                                 <div class="col-12">
-                                    <label class="form-label small text-muted">Batch ID</label>
-                                    <input class="form-control form-control-sm"
-                                        [(ngModel)]="enrollmentFilter.batchId" />
+                                    <label class="form-label small text-muted">Batch</label>
+                                    <select class="form-select form-select-sm"
+                                        [(ngModel)]="enrollmentFilter.batchId">
+                                        <option value="">All</option>
+                                        <option *ngFor="let o of enrollmentBatchOptions" [value]="o.batchId">{{ o.batchCode }} - {{ o.batchName }}</option>
+                                    </select>
                                 </div>
 
                                 <div class="col-12 form-check mt-1">
@@ -233,13 +252,20 @@
 
                                 <div class="col-12">
                                     <label class="form-label small text-muted">Program Code</label>
-                                    <input class="form-control form-control-sm" [(ngModel)]="snjFilter.programCode" />
+                                    <select class="form-select form-select-sm"
+                                        [(ngModel)]="snjFilter.programCode">
+                                        <option value="">All</option>
+                                        <option *ngFor="let o of registrationFilterOptions.programCode" [value]="o">{{ o }}</option>
+                                    </select>
                                 </div>
 
                                 <div class="col-12">
                                     <label class="form-label small text-muted">Program Offered</label>
-                                    <input class="form-control form-control-sm"
-                                        [(ngModel)]="snjFilter.programOffered1" />
+                                    <select class="form-select form-select-sm"
+                                        [(ngModel)]="snjFilter.programOffered1">
+                                        <option value="">All</option>
+                                        <option *ngFor="let o of registrationFilterOptions.programOffered" [value]="o">{{ o }}</option>
+                                    </select>
                                 </div>
 
                                 <div class="col-12 mt-2 d-flex gap-2">
@@ -278,6 +304,7 @@
                                 <table class="table table-sm align-middle mb-0">
                                     <thead class="table-light">
                                         <tr>
+                                            <th>S.No</th>
                                             <th>Reg No</th>
                                             <th>Name</th>
                                             <th>Email</th>
@@ -291,7 +318,8 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr *ngFor="let r of snjRows; trackBy: trackByIndex">
+                                        <tr *ngFor="let r of snjRows; let i = index; trackBy: trackByIndex">
+                                            <td>{{ i + 1 }}</td>
                                             <td class="fw-semibold">{{ r.registrationNumber }}</td>
                                             <td>{{ r.name }}</td>
                                             <td>{{ r.email }}</td>
@@ -304,7 +332,7 @@
                                             <td class="text-end">{{ r.normalizedRank }}</td>
                                         </tr>
                                         <tr *ngIf="!snjRows.length">
-                                            <td colspan="10" class="text-center text-muted py-5">
+                                            <td colspan="11" class="text-center text-muted py-5">
                                                 <div class="fw-semibold">No data yet</div>
                                                 <div class="small">Set filters (optional) and click Run.</div>
                                             </td>
@@ -344,20 +372,29 @@
 
                                 <div class="col-12">
                                     <label class="form-label small text-muted">Program Code</label>
-                                    <input class="form-control form-control-sm"
-                                        [(ngModel)]="analysisFilter.programCode" />
+                                    <select class="form-select form-select-sm"
+                                        [(ngModel)]="analysisFilter.programCode">
+                                        <option value="">All</option>
+                                        <option *ngFor="let o of registrationFilterOptions.programCode" [value]="o">{{ o }}</option>
+                                    </select>
                                 </div>
 
                                 <div class="col-12">
                                     <label class="form-label small text-muted">Test City</label>
-                                    <input class="form-control form-control-sm"
-                                        [(ngModel)]="analysisFilter.testCity" />
+                                    <select class="form-select form-select-sm"
+                                        [(ngModel)]="analysisFilter.testCity">
+                                        <option value="">All</option>
+                                        <option *ngFor="let o of registrationFilterOptions.testCity" [value]="o">{{ o }}</option>
+                                    </select>
                                 </div>
 
                                 <div class="col-12">
                                     <label class="form-label small text-muted">Center Code</label>
-                                    <input class="form-control form-control-sm"
-                                        [(ngModel)]="analysisFilter.centerCode" />
+                                    <select class="form-select form-select-sm"
+                                        [(ngModel)]="analysisFilter.centerCode">
+                                        <option value="">All</option>
+                                        <option *ngFor="let o of registrationFilterOptions.centerCode" [value]="o">{{ o }}</option>
+                                    </select>
                                 </div>
 
                                 <div class="col-12 mt-2">
@@ -374,113 +411,174 @@
 
                     <div class="col-lg-9">
                         <ng-container *ngIf="analysisData as a; else noAnalysis">
-                            <div class="kpi-grid mb-3">
-                                <div class="kpi-tile">
-                                    <div class="kpi-label">Registered</div>
-                                    <div class="kpi-value">{{ a.funnel.registered }}</div>
+                        <div class="kpi-grid kpi-grid-5 mb-3">
+                            <div class="kpi-tile">
+                                <div class="kpi-label">Registered</div>
+                                <div class="kpi-value">{{ a.funnel.registered | number }}</div>
+                                <div class="kpi-sub">All registrations in range</div>
+                            </div>
+                            <div class="kpi-tile">
+                                <div class="kpi-label">With result</div>
+                                <div class="kpi-value">{{ a.funnel.appeared | number }}</div>
+                                <div class="kpi-sub">{{ funnelConversion(a.funnel.registered, a.funnel.appeared) }} of registered</div>
+                            </div>
+                            <div class="kpi-tile">
+                                <div class="kpi-label">Selected</div>
+                                <div class="kpi-value">{{ a.funnel.selected | number }}</div>
+                                <div class="kpi-sub">{{ funnelConversion(a.funnel.appeared, a.funnel.selected) }} of those with a result</div>
+                            </div>
+                            <div class="kpi-tile">
+                                <div class="kpi-label">Confirmed</div>
+                                <div class="kpi-value">{{ a.funnel.confirmed | number }}</div>
+                                <div class="kpi-sub">{{ funnelConversion(a.funnel.selected, a.funnel.confirmed) }} of selected</div>
+                            </div>
+                            <div class="kpi-tile">
+                                <div class="kpi-label">Enrolled</div>
+                                <div class="kpi-value">{{ a.funnel.enrolled | number }}</div>
+                                <div class="kpi-sub">{{ funnelConversion(a.funnel.confirmed, a.funnel.enrolled) }} of confirmed</div>
+                            </div>
+                        </div>
+
+                        <div class="highlight-row mb-3" *ngIf="analysisHighlights.length">
+                            <div class="highlight" *ngFor="let h of analysisHighlights; trackBy: trackByIndex">
+                                <i class="fa-solid" [ngClass]="h.icon"></i>
+                                <div>
+                                    <div class="highlight-title">{{ h.title }}</div>
+                                    <div class="highlight-text">{{ h.text }}</div>
                                 </div>
-                                <div class="kpi-tile">
-                                    <div class="kpi-label">Selected</div>
-                                    <div class="kpi-value">{{ a.funnel.selected }}</div>
-                                    <div class="kpi-sub">{{ funnelConversion(a.funnel.registered, a.funnel.selected) }}
-                                        of registered</div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-lg-6">
+                                <div class="chart-card border rounded-4 p-3 h-100">
+                                    <div class="fw-semibold">Admission funnel</div>
+                                    <div class="chart-sub">Students remaining at each stage</div>
+                                    <div class="chart-box"><canvas id="reportFunnelChart"></canvas></div>
                                 </div>
-                                <div class="kpi-tile">
-                                    <div class="kpi-label">Confirmed</div>
-                                    <div class="kpi-value">{{ a.funnel.confirmed }}</div>
-                                    <div class="kpi-sub">{{ funnelConversion(a.funnel.selected, a.funnel.confirmed) }}
-                                        of selected</div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="chart-card border rounded-4 p-3 h-100">
+                                    <div class="fw-semibold">Result category</div>
+                                    <div class="chart-sub">Students in each result category</div>
+                                    <div class="chart-box"><canvas id="reportCategoryChart"></canvas></div>
                                 </div>
-                                <div class="kpi-tile">
-                                    <div class="kpi-label">Enrolled</div>
-                                    <div class="kpi-value">{{ a.funnel.enrolled }}</div>
-                                    <div class="kpi-sub">{{ funnelConversion(a.funnel.confirmed, a.funnel.enrolled) }}
-                                        of confirmed</div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="chart-card border rounded-4 p-3 h-100">
+                                    <div class="fw-semibold">By test month</div>
+                                    <div class="chart-sub">Registered, with result and selected, per month of test</div>
+                                    <div class="chart-box"><canvas id="reportMonthlyChart"></canvas></div>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="chart-card border rounded-4 p-3 h-100">
+                                    <div class="fw-semibold">By class</div>
+                                    <div class="chart-sub">Registered, with result and selected, per class</div>
+                                    <div class="chart-box"><canvas id="reportClassChart"></canvas></div>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="chart-card border rounded-4 p-3 h-100">
+                                    <div class="fw-semibold">Top cities</div>
+                                    <div class="chart-sub">Registered and selected, top 8 cities</div>
+                                    <div class="chart-box"><canvas id="reportCityChart"></canvas></div>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="chart-card border rounded-4 p-3 h-100">
+                                    <div class="fw-semibold">Scholarship waiver offered</div>
+                                    <div class="chart-sub">Students per tuition-fee waiver %</div>
+                                    <div class="chart-box"><canvas id="reportWaiverChart"></canvas></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <div class="table-wrap border rounded-4 overflow-hidden">
+                                    <div class="fw-semibold p-2 px-3 border-bottom">Program-wise</div>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm align-middle mb-0">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>S.No</th>
+                                                    <th>Registered program</th>
+                                                    <th class="text-end">Registered</th>
+                                                    <th class="text-end">With result</th>
+                                                    <th class="text-end">Selected</th>
+                                                    <th>Selection rate</th>
+                                                    <th class="text-end">Confirmed</th>
+                                                    <th class="text-end">Enrolled</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr *ngFor="let p of a.programWise; let i = index; trackBy: trackByIndex">
+                                                    <td>{{ i + 1 }}</td>
+                                                    <td class="fw-semibold">{{ p.program || 'Not specified' }}</td>
+                                                    <td class="text-end">{{ p.registered }}</td>
+                                                    <td class="text-end">{{ p.appeared }}</td>
+                                                    <td class="text-end">{{ p.selected }}</td>
+                                                    <td>
+                                                    <div class="rate">
+                                                        <div class="rate-bar"><span [style.width.%]="pct(p.selected, p.appeared)"></span></div>
+                                                        <span class="rate-val">{{ p.appeared ? pct(p.selected, p.appeared) + '%' : '—' }}</span>
+                                                    </div>
+                                                </td>
+                                                    <td class="text-end">{{ p.confirmed }}</td>
+                                                    <td class="text-end">{{ p.enrolled }}</td>
+                                                </tr>
+                                                <tr *ngIf="!a.programWise.length">
+                                                    <td colspan="8" class="text-center text-muted py-4">No data</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div class="row g-3 mb-3">
-                                <div class="col-lg-6">
-                                    <div class="border rounded-4 p-3 h-100">
-                                        <div class="fw-semibold mb-2">Funnel</div>
-                                        <canvas id="reportFunnelChart" height="180"></canvas>
-                                    </div>
-                                </div>
-                                <div class="col-lg-6">
-                                    <div class="border rounded-4 p-3 h-100">
-                                        <div class="fw-semibold mb-2">Score Bands</div>
-                                        <canvas id="reportScoreBandChart" height="180"></canvas>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="row g-3">
-                                <div class="col-lg-6">
-                                    <div class="table-wrap border rounded-4 overflow-hidden">
-                                        <div class="fw-semibold p-2 px-3 border-bottom">Geography</div>
-                                        <div class="table-responsive">
-                                            <table class="table table-sm align-middle mb-0">
-                                                <thead class="table-light">
-                                                    <tr>
-                                                        <th>City</th>
-                                                        <th class="text-end">Registered</th>
-                                                        <th class="text-end">Selected</th>
-                                                        <th class="text-end">Confirmed</th>
-                                                        <th class="text-end">Enrolled</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    <tr *ngFor="let g of a.geography; trackBy: trackByIndex">
-                                                        <td class="fw-semibold">{{ g._id }}</td>
-                                                        <td class="text-end">{{ g.registered }}</td>
-                                                        <td class="text-end">{{ g.selected }}</td>
-                                                        <td class="text-end">{{ g.confirmed }}</td>
-                                                        <td class="text-end">{{ g.enrolled }}</td>
-                                                    </tr>
-                                                    <tr *ngIf="!a.geography.length">
-                                                        <td colspan="5" class="text-center text-muted py-4">No data
-                                                        </td>
-                                                    </tr>
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="col-lg-6">
-                                    <div class="table-wrap border rounded-4 overflow-hidden">
-                                        <div class="fw-semibold p-2 px-3 border-bottom">Program / Center</div>
-                                        <div class="table-responsive">
-                                            <table class="table table-sm align-middle mb-0">
-                                                <thead class="table-light">
-                                                    <tr>
-                                                        <th>Program</th>
-                                                        <th>Center</th>
-                                                        <th class="text-end">Reg.</th>
-                                                        <th class="text-end">Sel.</th>
-                                                        <th class="text-end">Conf.</th>
-                                                        <th class="text-end">Enr.</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    <tr *ngFor="let p of a.programWise; trackBy: trackByIndex">
-                                                        <td>{{ p.program }}</td>
-                                                        <td>{{ p.center }}</td>
-                                                        <td class="text-end">{{ p.registered }}</td>
-                                                        <td class="text-end">{{ p.selected }}</td>
-                                                        <td class="text-end">{{ p.confirmed }}</td>
-                                                        <td class="text-end">{{ p.enrolled }}</td>
-                                                    </tr>
-                                                    <tr *ngIf="!a.programWise.length">
-                                                        <td colspan="6" class="text-center text-muted py-4">No data
-                                                        </td>
-                                                    </tr>
-                                                </tbody>
-                                            </table>
-                                        </div>
+                            <div class="col-12">
+                                <div class="table-wrap border rounded-4 overflow-hidden">
+                                    <div class="fw-semibold p-2 px-3 border-bottom">City-wise</div>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm align-middle mb-0">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>S.No</th>
+                                                    <th>City</th>
+                                                    <th class="text-end">Registered</th>
+                                                    <th class="text-end">With result</th>
+                                                    <th class="text-end">Selected</th>
+                                                    <th>Selection rate</th>
+                                                    <th class="text-end">Confirmed</th>
+                                                    <th class="text-end">Enrolled</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr *ngFor="let g of a.geography; let i = index; trackBy: trackByIndex">
+                                                    <td>{{ i + 1 }}</td>
+                                                    <td class="fw-semibold">{{ g._id || 'Unknown' }}</td>
+                                                    <td class="text-end">{{ g.registered }}</td>
+                                                    <td class="text-end">{{ g.appeared }}</td>
+                                                    <td class="text-end">{{ g.selected }}</td>
+                                                    <td>
+                                                    <div class="rate">
+                                                        <div class="rate-bar"><span [style.width.%]="pct(g.selected, g.appeared)"></span></div>
+                                                        <span class="rate-val">{{ g.appeared ? pct(g.selected, g.appeared) + '%' : '—' }}</span>
+                                                    </div>
+                                                </td>
+                                                    <td class="text-end">{{ g.confirmed }}</td>
+                                                    <td class="text-end">{{ g.enrolled }}</td>
+                                                </tr>
+                                                <tr *ngIf="!a.geography.length">
+                                                    <td colspan="8" class="text-center text-muted py-4">No data</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
                                     </div>
                                 </div>
                             </div>
+                        </div>
                         </ng-container>
 
                         <ng-template #noAnalysis>

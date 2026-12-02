@@ -16,7 +16,7 @@ export const ENROLLMENT_EXPORT_FIELD_GROUPS: ExportFieldGroup[] = [
       { key: 'centerCode', label: 'Center Code' },
       { key: 'batchId', label: 'Batch ID' },
       { key: 'status', label: 'Status' },
-      { key: 'createdAt', label: 'Created At' },
+      { key: 'createdAt', label: 'Created At', date: true },
     ],
   },
   {
@@ -25,7 +25,7 @@ export const ENROLLMENT_EXPORT_FIELD_GROUPS: ExportFieldGroup[] = [
       { key: 'student.name', label: 'Name' },
       { key: 'student.email', label: 'Email' },
       { key: 'student.phone', label: 'Phone' },
-      { key: 'student.dateOfBirth', label: 'Date of Birth' },
+      { key: 'student.dateOfBirth', label: 'Date of Birth', date: true },
       { key: 'student.gender', label: 'Gender' },
       { key: 'student.fatherName', label: "Father's Name" },
       { key: 'student.motherName', label: "Mother's Name" },
